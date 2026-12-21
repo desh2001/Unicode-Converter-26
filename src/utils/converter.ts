@@ -1,9 +1,4 @@
 /**
- * convert.ts
- * Transliteration Engine using official Helakuru (Bhasha) Smart Phonetic standards.
- */
-
-/**
  * Vowel modifiers (suffix appended to a consonant)
  * Mapped precisely to Helakuru phonetic rules.
  */
@@ -69,6 +64,7 @@ export const consonants: Record<string, string> = {
   'thh': 'ථ්',
   'dhh': 'ධ්',
   'kh': 'ඛ්',
+  'jh': 'ඣ්',
   'gh': 'ඝ්',
   'ph': 'ඵ්',
   'bh': 'භ්',
@@ -114,80 +110,28 @@ export const consonants: Record<string, string> = {
 
 };
 
-// Sort by longest string first to ensure 'zga' is checked before 'g'
-const vowelKeys = Object.keys(vowels).sort((a, b) => b.length - a.length);
-const indVowelKeys = Object.keys(independentVowels).sort((a, b) => b.length - a.length);
-const consKeys = Object.keys(consonants).sort((a, b) => b.length - a.length);
 
-/**
- * Converts Singlish string to Sinhala Unicode
- */
-export const convertSinglishToUnicode = (text: string): string => {
-  let result = text;
-
-  // 1. Convert Word-starting vowels to independent Sinhala vowels
-  result = result.replace(/(^|\s)([A-Za-z]+)/g, (match, space, word) => {
-    let replaced = word;
-    for (const key of indVowelKeys) {
-      if (replaced.startsWith(key)) {
-        return space + independentVowels[key] + replaced.slice(key.length);
-      }
-    }
-    return match;
-  });
-
-  // 2. Consonants + Vowels combination
-  for (const cons of consKeys) {
-    for (const vow of vowelKeys) {
-      const pattern = new RegExp(cons + vow, 'g');
-      const sinhalaCons = consonants[cons].replace('්', '');
-      const sinhalaVow = vowels[vow];
-      result = result.replace(pattern, sinhalaCons + sinhalaVow);
-    }
+const longest = (a: string, b: string) => b.length - a.length
+const syllables: Record<string,string> = { sinhala: 'සිංහල', ...independentVowels, ...consonants }
+for (const [key, base] of Object.entries(consonants)) {
+  if (!base.endsWith('්')) continue
+  for (const [suffix, mark] of Object.entries(vowels)) {
+    syllables[key + suffix] = base.slice(0,-1) + mark
   }
+}
 
-  // 3. Remaining independent consonants
-  for (const cons of consKeys) {
-    const pattern = new RegExp(cons, 'g');
-    result = result.replace(pattern, consonants[cons]);
-  }
+const tokens = new RegExp(Object.keys(syllables).sort(longest).join('|'), 'g')
+function joinLetters(text: string) {
+  return text.replace(/්(?=[රය])/g, '්\u200d')
+}
 
-  // 4. Remaining independent vowels within words
-  for (const vow of indVowelKeys) {
-    const pattern = new RegExp(vow, 'g');
-    result = result.replace(pattern, independentVowels[vow]);
-  }
+// Backticks preserve English passages, including an unfinished passage while typing.
+export function convertSinglishToUnicode(text: string) {
+  return text.split('\x60').map((part, i) => i % 2 ? part :
+    joinLetters(part.replace(tokens, key => syllables[key]))).join('')
+}
 
-  // 5. Universal Rakaransaya (්‍ර) and Yansaya (්‍ය) ZWJ insertion
-  //    Any consonant hal-kirima followed immediately by ර or ය gets a ZWJ
-  //    so ligatures render correctly (e.g. shrii -> ශ්‍රී, kya -> ක්‍ය)
-  result = result.replace(/\u0DCA\u0DBB/g, '\u0DCA\u200D\u0DBB'); // ්ර -> ්‍ර
-  result = result.replace(/\u0DCA\u0DBA/g, '\u0DCA\u200D\u0DBA'); // ්ය -> ්‍ය
-
-
-  return result;
-};
-
-/**
- * Unicode to Legacy (FM Abhaya) converter engine
- * Remains unchanged as FM Abhaya mapping is universal across all keyboards.
- */
-export const convertUnicodeToLegacy = (unicodeText: string): string => {
-  if (!unicodeText) return '';
-  let text = unicodeText;
-
-  
-  // Complex Combinations
-  // FM Abhaya doesn't use ZWJ – strip it so map keys match correctly
-  // e.g. ශ්‍රී (with ZWJ) becomes ශ්රී (without) before lookup
-  text = text.replace(/\u200D/g, '');
-
-  // Shield ASCII printable non-space characters (0x21–0x7E) from FM Abhaya's glyph
-  // remapping by temporarily moving them to the Unicode Private Use Area (PUA).
-  // e.g. '.' (U+002E) → U+E02E so the legacyMap never matches it as ග.
-  text = text.replace(/[\x21-\x7E]/g, m => String.fromCodePoint(0xE000 + m.codePointAt(0)!));
-
-  const legacyMap: Record<string, string> = {
+const legacyMap: Record<string, string> = {
 
     // Rakaransaya (්‍ර) + vowel combinations not covered by extracted map
     // Format: consonant + aS% = cons + Diga Ispilla + Rakaransaya in FM Abhaya
@@ -221,7 +165,7 @@ export const convertUnicodeToLegacy = (unicodeText: string): string => {
     'ත්ර': ';%',
 
     // ට + Rakaransaya
-    'ට්රි': 'á%', 'ට්රී': 'á%', 'ට්රා': 'gd%', 'ට්රු': 'gq%', 'ට්රූ': 'gQ%',
+    'ට්රි': 'á%', 'ට්රී': 'à%', 'ට්රා': 'gd%', 'ට්රු': 'gq%', 'ට්රූ': 'gQ%',
     'ට්රෙ': 'fg%', 'ට්රේ': 'fga%', 'ට්රෝ': 'fg%da', 'ට්රො': 'fg%d',
     'ට්ර': 'g%',
 
@@ -473,7 +417,7 @@ export const convertUnicodeToLegacy = (unicodeText: string): string => {
     'ෂේ': 'fIa',
     'ඹේ': 'fò',
     'ඡේ': 'fþ',
-    'ඪේ': 'fa',
+    'ඪේ': 'fVa',
     'ඝේ': 'f>a',
     'ඛේ': 'fÄ',
     'ළේ': 'f<a',
@@ -489,7 +433,7 @@ export const convertUnicodeToLegacy = (unicodeText: string): string => {
     'බේ': 'fí',
     'චේ': 'fÉ',
     'ඩේ': 'fâ',
-    'ෆේ': 'f*',
+    'ෆේ': 'f*a',
     'ගේ': 'f.a',
     'හේ': 'fya',
     'පේ': 'fma',
@@ -515,7 +459,7 @@ export const convertUnicodeToLegacy = (unicodeText: string): string => {
     'ඡෙ': 'fP',
     'ඪෙ': 'fV',
     'ඝෙ': 'f>',
-    'ඛෙ': 'fn',
+    'ඛෙ': 'fL',
     'ළෙ': 'f<',
     'ඟෙ': 'fÕ',
     'ණෙ': 'fK',
@@ -524,7 +468,7 @@ export const convertUnicodeToLegacy = (unicodeText: string): string => {
     'ඬෙ': 'fË',
     'ශෙ': 'fY',
     'ඥෙ': 'f{',
-    'ඳෙ': 'fË',
+    'ඳෙ': 'f|',
     'ක්ෂෙ': 'fÌ',
     'බෙ': 'fn',
     'චෙ': 'fp',
@@ -586,7 +530,7 @@ export const convertUnicodeToLegacy = (unicodeText: string): string => {
     'ච්': 'É',
     'ජ්': '–',
     'රී': 'Í',
-    'ඪී': 'Ð,',
+    'ඪී': 'Ð',
     'චි': 'Ñ',
     'ථී': 'Ó',
     'ජී': '„',
@@ -600,7 +544,7 @@ export const convertUnicodeToLegacy = (unicodeText: string): string => {
     'ටි': 'á',
     'ඩ්': 'â',
     'ඩී': 'ã',
-    'ඩි': '',
+    'ඩි': 'ä',
     'ඬ්': 'å',
     'ඬි': 'ç',
     'ධ්': 'è',
@@ -628,7 +572,7 @@ export const convertUnicodeToLegacy = (unicodeText: string): string => {
     'ර්ණ': '“',
     'ණී': 'KS',
     'ඤු': '™',
-    'ග': '.',
+    'ඬ': 'Ë', 'ග': '.',
     'ළු': '¿',
     'ෂ': 'I',
     'ං': 'x',
@@ -645,7 +589,7 @@ export const convertUnicodeToLegacy = (unicodeText: string): string => {
     'ණ': 'K',
     'ඵ': 'M',
     'ඨ': 'G',
-    '\"': ',',
+    '"': ',',
     ':': '(',
     'ෆ': '*',
     'ල': ',',
@@ -709,19 +653,62 @@ export const convertUnicodeToLegacy = (unicodeText: string): string => {
     'ￕ': ']'
   };
 
-  for (const [uni, leg] of Object.entries(legacyMap).sort((a,b) => b[0].length - a[0].length)) {
-    text = text.split(uni).join(leg);
+
+// Normalize both sides of the lookup before compiling a longest-match scanner.
+const forward = new Map<string,string>()
+const reverse = new Map<string,string>()
+for (const [raw, encoded] of Object.entries(legacyMap)) {
+  if (!/^[\u0d80-\u0dff]/.test(raw)) continue
+  const key = raw.replaceAll('\u200d', '')
+  forward.set(key, encoded)
+  reverse.set(encoded, joinLetters(key))
+}
+// Bindumathi uses H for yansaya. Register the cluster before generating
+// pre-base vowel combinations so ඛ්‍යෙ becomes fLH, not Äfh.
+for (const [letter, base] of [...forward]) {
+  if (!/^[ක-ෆ]$/.test(letter)) continue
+  const cluster = letter + '්ය'
+  if (forward.has(cluster)) continue
+  forward.set(cluster, base + 'H')
+  reverse.set(base + 'H', joinLetters(cluster))
+}
+// Recover the spelling emitted by older versions for ඛ්‍ය.
+reverse.set('Äh', 'ඛ්‍ය')
+
+for (const [key, base] of [...forward]) {
+  if (!/^[ක-ෆ](්[රය])?$/.test(key)) continue
+  for (const [mark, suffix] of Object.entries({'ෙ':'','ේ':'a','ො':'d','ෝ':'da','ෞ':'!','ෛ':''})) {
+    if (forward.has(key + mark)) continue
+    const encoded = (mark === 'ෛ' ? 'ff' : 'f') + base + suffix
+    forward.set(key + mark, encoded)
+    reverse.set(encoded, joinLetters(key + mark))
   }
+}
 
-  const SinhalaConsonants = '[\u0D9A-\u0DC6]';
-  text = text.replace(new RegExp(`(${SinhalaConsonants})\u0DD9`, 'g'), 'f$1');
+const punctuation = new Map([['.',"'"],[',','"'],[';', '¦'],[':', '(']])
+for (const [plain, encoded] of punctuation) reverse.set(encoded, plain)
+function scanner(map: Map<string,string>) {
+  const pattern = [...map.keys()].sort(longest).map(key =>
+    key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
+  return new RegExp(pattern, 'g')
+}
+const encode = scanner(forward)
+const decode = scanner(reverse)
 
-  return text;
-};
+export function convertUnicodeToLegacy(text: string) {
+  return text.normalize('NFC').replace(/්\u200d/g, '්')
+    .replace(/[!-~]/g, c => String.fromCharCode(0xe000 + c.charCodeAt(0)))
+    .replace(encode, key => forward.get(key)!)
+}
 
-/**
- * Restores PUA-marked punctuation back to original ASCII characters.
- * Use this before copying the legacy string to clipboard.
- */
-export const restoreLegacyPunctuation = (text: string): string =>
-  text.replace(/[\uE021-\uE07E]/g, c => String.fromCodePoint(c.codePointAt(0)! - 0xE000));
+export function restoreLegacyPunctuation(text: string) {
+  return text.replace(/[\ue021-\ue07e]/g, c => {
+    const plain = String.fromCharCode(c.charCodeAt(0) - 0xe000)
+    return punctuation.get(plain) ?? plain
+  })
+}
+
+export function convertLegacyToUnicode(text: string) {
+  return text.split('\x60').map((part,i) => i % 2 ? part :
+    part.replace(decode, key => reverse.get(key)!)).join('')
+}

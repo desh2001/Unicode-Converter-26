@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node offline.mjs",
+    "test": "node --test converter.test.mjs",
     "lint": "eslint .",
     "preview": "vite preview"
   },
