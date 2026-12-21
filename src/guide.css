@@ -1,0 +1,58 @@
+.guide {
+  width: min(680px, 96vw);
+  max-height: 90dvh;
+  padding: 0;
+  background: #12132b;
+  color: var(--ink);
+}
+.light .guide { background: white }
+.guide[open] { display: flex; flex-direction: column }
+.guide-head,.guide-body { padding: clamp(14px, 3vw, 24px) }
+.guide-head { border-bottom: 1px solid var(--line) }
+.guide h2 { font-size: 19px }
+.guide h3 { margin: 0 0 6px }
+.guide p { line-height: 1.8; font-size: 14px; margin: 0 }
+.guide-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  background: var(--field);
+  margin: 14px 0;
+}
+.guide-search:focus-within { border-color: var(--accent) }
+.guide-search input { flex: 1; min-width: 0; outline: none; color: var(--ink); font-size: 16px }
+.guide-search input::placeholder { color: var(--muted); font-size: 13px }
+.guide-head .row button { padding: 7px 10px }
+.guide-body { overflow-y: auto; overscroll-behavior: contain }
+.guide .guide-legend { margin: 14px 0 8px; font-size: 13px }
+.guide-legend span { color: var(--accent); margin: 0 4px }
+.guide dl { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit,minmax(min(145px,100%),1fr)) }
+.guide dl.wide { grid-template-columns: repeat(auto-fit,minmax(min(245px,100%),1fr)) }
+.guide dl div,.guide-result {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid var(--line);
+  background: var(--field);
+  padding: 9px 12px;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.guide dt { font: 600 15px Consolas, monospace; color: var(--accent) }
+.guide dd,.guide-result strong { font-size: 20px; line-height: 1.6 }
+.guide-result { margin-bottom: 18px; background: #9264ff20; font-size: 13px }
+.guide dl + p { margin-top: 16px; font-size: 12px }
+@media(max-width:380px) {
+  .guide dl:not(.wide) { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .guide dl div { padding: 7px }
+}
+@media(max-height:500px) {
+  .guide[open] { display: block }
+  .guide-body { overflow: visible }
+}

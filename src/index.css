@@ -80,8 +80,4 @@ textarea::placeholder{color:var(--muted)}
 .preview{font-family:Bindumathi,sans-serif}
 dialog{margin:auto;width:min(420px,95vw);color:var(--ink);max-height:86dvh}
 dialog::backdrop{background:#010315aa}
-dialog p{margin-top:12px}
-dl{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-dl div{display:flex;justify-content:space-between;background:var(--field);padding:8px;border-radius:8px}
-dt{font-family:monospace;color:var(--accent)}
 @media(max-width:740px){textarea,.preview{height:25vh;min-height:145px}.intro{margin:14px 0}.row{gap:5px}button{padding:8px}main section{gap:9px}}

@@ -1,32 +1,11 @@
-/**
- * Vowel modifiers (suffix appended to a consonant)
- * Mapped precisely to Helakuru phonetic rules.
- */
-export const vowels: Record<string, string> = {
-  'AA': 'ෑ',
-  'Aa': 'ෑ',
-  'aa': 'ා',
-  'A': 'ැ',
-  'ii': 'ී',
-  'i': 'ි',
-  'uu': 'ූ',
-  'u': 'ු',
-  'ee': 'ේ',
-  'e': 'ෙ',
-  'ai': 'ෛ',
-  'oo': 'ෝ',
-  'o': 'ො',
-  'au': 'ෞ',
-  'a': '', // Removes Hal Kirima
-  
-  // Specific Helakuru Modifiers
-  'ruu': 'ෲ', // kruu -> කෲ
-  'ru': 'ෘ',  // kru -> කෘ
-};
-
-/**
- * Independent vowels (Words starting with vowels)
- */
+// Phonetic keys are case sensitive. Independent vowels and consonant
+// modifiers differ (e.g. I is an independent ඊ even after a consonant).
+export const vowels: Record<string,string> = {
+  a:'', aa:'ා', A:'ැ', Aa:'ෑ', AA:'ෑ', i:'ි', ii:'ී',
+  u:'ු', U:'ු', uu:'ූ', uU:'ූ', Uu:'ූ', UU:'ූ',
+  e:'ෙ', ee:'ේ', ai:'ෛ', o:'ො', O:'ො', oo:'ෝ', oO:'ෝ', Oo:'ෝ', OO:'ෝ',
+  au:'ෞ', aU:'ෞ', R:'ෘ', Ru:'ෲ', RU:'ෲ',
+}
 export const independentVowels: Record<string, string> = {
   'AA': 'ඈ',
   'Aa': 'ඈ',
@@ -43,6 +22,9 @@ export const independentVowels: Record<string, string> = {
   'o': 'ඔ',
   'au': 'ඖ',
   'a': 'අ',
+  aA:'ඇ', aAa:'ඈ', aAA:'ඈ', I:'ඊ', E:'ඓ',
+  U:'උ', uU:'ඌ', Uu:'ඌ', UU:'ඌ', O:'ඔ', oO:'ඕ', Oo:'ඕ', OO:'ඕ',
+  aU:'ඖ', ou:'ඖ', oU:'ඖ', Ou:'ඖ', OU:'ඖ', R:'ඍ', Ru:'ඎ', RU:'ඎ', RR:'ඎ',
 };
 
 /**
@@ -58,43 +40,42 @@ export const consonants: Record<string, string> = {
   'zq': 'ඳ්',
   'zk': 'ඤ්',
   'zh': 'ඥ්',
-  
+
   // Mahaprana (Aspirated)
   'chh': 'ඡ්',
   'thh': 'ථ්',
   'dhh': 'ධ්',
   'kh': 'ඛ්',
-  'jh': 'ඣ්',
   'gh': 'ඝ්',
   'ph': 'ඵ්',
   'bh': 'භ්',
-  
+
   // Standard Modifiers
   'sh': 'ශ්',
   'Sh': 'ෂ්',
   'ch': 'ච්',
   'th': 'ත්',
   'dh': 'ද්',
-  
+
   // Base Capital Letters
   'T': 'ඨ්',
   'D': 'ඪ්',
   'B': 'ඹ්',
   'L': 'ළ්',
-  'X': 'ඞ්',
+  'X': 'ඞ',
   'H': 'ඃ', // kaH -> කඃ
-  
+
   // Anusvaraya
   'x': 'ං', // kax -> කං
   'zn': 'ං', // kazn -> කං
-  
+
   // Base Simple Letters
   'k': 'ක්',
   'g': 'ග්',
   't': 'ට්',
   'd': 'ඩ්',
   'n': 'න්',
-  'N': 'ණ්', 
+  'N': 'ණ්',
   'p': 'ප්',
   'b': 'බ්',
   'm': 'ම්',
@@ -107,28 +88,45 @@ export const consonants: Record<string, string> = {
   'h': 'හ්',
   'j': 'ජ්',
   'f': 'ෆ්',
+  c:'ක්', q:'ද්', qh:'ධ්', Ch:'ච්', Chh:'ඡ්', Th:'ථ්',
+  C:'ක්', F:'ෆ්', G:'ඝ්', J:'ඣ්', K:'ක්', Kh:'ඛ්', M:'ම්', P:'ඵ්',
+  Q:'ද්', Qh:'ධ්', S:'ෂ්', V:'ව්', W:'ව්', Y:'ය්', zK:'ඤ්', zQ:'ඳ්',
 
 };
 
 
 const longest = (a: string, b: string) => b.length - a.length
-const syllables: Record<string,string> = { sinhala: 'සිංහල', ...independentVowels, ...consonants }
-for (const [key, base] of Object.entries(consonants)) {
-  if (!base.endsWith('්')) continue
-  for (const [suffix, mark] of Object.entries(vowels)) {
-    syllables[key + suffix] = base.slice(0,-1) + mark
-  }
-}
 
-const tokens = new RegExp(Object.keys(syllables).sort(longest).join('|'), 'g')
+function compile() {
+  const syllables: Record<string,string> = { ...independentVowels, ...consonants }
+  for (const [key, base] of Object.entries(consonants)) {
+    if (!base.endsWith('්')) continue
+    // The live phonetic keyboard emits Sinhala digit two after consonant + RR.
+    syllables[key+'RR'] = base.slice(0,-1) + '෨'
+    for (const [suffix, mark] of Object.entries(vowels)) {
+      syllables[key + suffix] = base.slice(0,-1) + mark
+    }
+  }
+  const pattern = new RegExp(Object.keys(syllables).sort(longest).join('|'), 'g')
+  return (word: string) => word.replace(pattern, key => syllables[key])
+}
+const transliterate = compile()
 function joinLetters(text: string) {
   return text.replace(/්(?=[රය])/g, '්\u200d')
 }
 
-// Backticks preserve English passages, including an unfinished passage while typing.
 export function convertSinglishToUnicode(text: string) {
-  return text.split('\x60').map((part, i) => i % 2 ? part :
-    joinLetters(part.replace(tokens, key => syllables[key]))).join('')
+  return text.split('\x60').map((part, i) => {
+    if (i % 2) return part
+    return part.replace(/[a-zA-Z]+/g, word => {
+      // z is a prefix, not a standalone Latin letter. Only consume it
+      // with supported combinations, without exposing a temporary glyph.
+      const keys = word.replaceAll('Z','z').replace(/z(?![gjdkKqhQn])/g, '')
+      const typed = joinLetters(transliterate(keys))
+      // The live keyboard distinguishes kru (hal + vowel) from kR.
+      return typed.replace(/්‍රු/g, '්ෘ').replace(/්‍රූ/g, '්ෲ')
+    })
+  }).join('')
 }
 
 const legacyMap: Record<string, string> = {
@@ -441,7 +439,7 @@ const legacyMap: Record<string, string> = {
     'ලේ': 'f,a',
     'මේ': 'fï',
     'නේ': 'fka',
-    'ජේ': 'f–',
+    'ජේ': 'fÊ',
     'දේ': 'foa',
     'රේ': 'f¾',
     'සේ': 'fia',
@@ -528,12 +526,12 @@ const legacyMap: Record<string, string> = {
     'ඛී': 'Ç',
     'දි': 'È',
     'ච්': 'É',
-    'ජ්': '–',
+    'ජ්': 'Ê',
     'රී': 'Í',
     'ඪී': 'Ð',
     'චි': 'Ñ',
     'ථී': 'Ó',
-    'ජී': '„',
+    'ජී': 'Ô',
     'චී': 'Ö',
     'ඞ්': 'û',
     'ඵී': 'Ú',
@@ -572,7 +570,7 @@ const legacyMap: Record<string, string> = {
     'ර්ණ': '“',
     'ණී': 'KS',
     'ඤු': '™',
-    'ඬ': 'Ë', 'ග': '.',
+    'ඞ': 'X', 'ඬ': 'Ë', 'ග': '.',
     'ළු': '¿',
     'ෂ': 'I',
     'ං': 'x',
@@ -667,16 +665,31 @@ for (const [raw, encoded] of Object.entries(legacyMap)) {
 // pre-base vowel combinations so ඛ්‍යෙ becomes fLH, not Äfh.
 for (const [letter, base] of [...forward]) {
   if (!/^[ක-ෆ]$/.test(letter)) continue
-  const cluster = letter + '්ය'
-  if (forward.has(cluster)) continue
-  forward.set(cluster, base + 'H')
-  reverse.set(base + 'H', joinLetters(cluster))
+  for (const [tail, glyph] of [['්ය','H'],['්ර','%']]) {
+    const cluster = letter + tail
+    if (forward.has(cluster)) continue
+    forward.set(cluster, base + glyph)
+    reverse.set(base + glyph, joinLetters(cluster))
+  }
 }
 // Recover the spelling emitted by older versions for ඛ්‍ය.
 reverse.set('Äh', 'ඛ්‍ය')
+// Retain decoding for documents exported before the Bindumathi ජ fixes.
+reverse.set('„', 'ජී')
+reverse.set('–', 'ජ්')
+reverse.set('f–', 'ජේ')
+
+// Retain explicitly joined ksha and repaya before stripping other joiners.
+forward.set('ක්‍ෂ', 'Ì')
+reverse.set('Ì', 'ක්‍ෂ')
+for (const [key, base] of [...forward]) {
+  if (!/^[ක-ෆ]$/.test(key)) continue
+  forward.set('ර්‍' + key, base + '_')
+  reverse.set(base + '_', 'ර්‍' + key)
+}
 
 for (const [key, base] of [...forward]) {
-  if (!/^[ක-ෆ](්[රය])?$/.test(key)) continue
+  if (!/^[ක-ෆ](්[රය])?$/.test(key) && key !== 'ක්‍ෂ') continue
   for (const [mark, suffix] of Object.entries({'ෙ':'','ේ':'a','ො':'d','ෝ':'da','ෞ':'!','ෛ':''})) {
     if (forward.has(key + mark)) continue
     const encoded = (mark === 'ෛ' ? 'ff' : 'f') + base + suffix
@@ -696,7 +709,7 @@ const encode = scanner(forward)
 const decode = scanner(reverse)
 
 export function convertUnicodeToLegacy(text: string) {
-  return text.normalize('NFC').replace(/්\u200d/g, '්')
+  return text.normalize('NFC').replace(/(?<!ර)්\u200d(?!ෂ)/g, '්').replace(/ර්\u200d(?=[යර])/g, 'ර්')
     .replace(/[!-~]/g, c => String.fromCharCode(0xe000 + c.charCodeAt(0)))
     .replace(encode, key => forward.get(key)!)
 }

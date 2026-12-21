@@ -1,7 +1,8 @@
+import Guide from './Guide'
 import React, { useState } from 'react';
-import { Copy, Trash2, BookOpen, X, Sun, Moon, Undo2, Redo2, Download } from 'lucide-react';
+import { Copy, Trash2, BookOpen, Sun, Moon, Undo2, Redo2, Download } from 'lucide-react';
 import { motion, useMotionValue } from 'framer-motion';
-import { convertSinglishToUnicode, convertUnicodeToLegacy, restoreLegacyPunctuation, consonants, independentVowels, vowels, convertLegacyToUnicode } from './utils/converter';
+import { convertSinglishToUnicode, convertUnicodeToLegacy, restoreLegacyPunctuation, convertLegacyToUnicode } from './utils/converter';
 import logo from './assets/akshara.logo.png';
 
 /**
@@ -121,7 +122,7 @@ const storageKey = 'akshara.draft'
 function restore(): Draft {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || 'null')
-    if (typeof saved?.text === 'string' && ['Singlish','English','Legacy'].includes(saved.mode)) return saved
+    if (typeof saved?.text === 'string' && ['Singlish','English','Legacy'].includes(saved.mode)) return {text: saved.text, mode: saved.mode}
   } catch { return empty }
   return empty
 }
@@ -131,20 +132,6 @@ function stats(value: string) {
   let count = 0
   for (const entry of segmenter.segment(value)) if (entry.segment) count++
   return count + ' chars · ' + (value.match(/\S+/g)?.length ?? 0) + ' words'
-}
-
-function Guide({ close }: {close: () => void}) {
-  const ref = React.useRef<HTMLDialogElement>(null)
-  React.useEffect(() => { ref.current?.showModal() }, [])
-  return <dialog ref={ref} onClose={close} aria-label="Character map">
-    <div className="bar"><h2>Character map</h2><button aria-label="Close" onClick={close}><X/></button></div>
-    <p>Use backticks around English words. Ctrl+Z undoes edits, Ctrl+Y redoes them. Ctrl+Enter copies output.</p>
-    {Object.entries({'Vowels':independentVowels,'Modifiers with ක':Object.fromEntries(
-      Object.entries(vowels).map(([k,v]) => ['k'+k,'ක'+v])), 'Consonants':consonants,
-      'Combinations':{shrii:'ශ්‍රී',kya:'ක්‍ය',pra:'ප්‍ර',sinhala:'සිංහල'}}).map(([title,table]) =>
-      <section key={title}><h3>{title}</h3><dl>{Object.entries(table).map(([key,val]) =>
-        <div key={key}><dt>{key}</dt><dd>{val}</dd></div>)}</dl></section>)}
-  </dialog>
 }
 
 function App() {
@@ -233,11 +220,11 @@ function App() {
             </div>
           </div>
           <div className="row">{(['Singlish','English','Legacy'] as const).map(m=>
-            <button key={m} aria-pressed={mode===m} onClick={()=>{if(m!==mode) edit({text,mode:m})}}>{m}</button>)}</div>
-          <textarea aria-label="Input" spellCheck={false} value={text} placeholder={mode==='Legacy'?'Paste FM Bindumathi text…':'Start typing…'}
-            onChange={e=>edit({mode,text:e.target.value})}/>
+            <button key={m} aria-pressed={mode===m} onClick={()=>{if(m!==mode) edit({...draft,mode:m})}}>{m}</button>)}</div>
+          <textarea autoCapitalize="off" autoCorrect="off" aria-label="Input" spellCheck={false} value={text} placeholder={mode==='Legacy'?'Paste FM Bindumathi text…':'Start typing…'}
+            onChange={e=>edit({...draft,text:e.target.value})}/>
           <p>{mode==='English'?'English preserves the entire input.':mode==='Legacy'?'Legacy decoding is approximate. Wrap English in backticks.':
-            'sha → ශ · kru → කෘ · shrii → ශ්‍රී · `English`'}</p>
+            'sixhala → සිංහල · kR → කෘ · shrii → ශ්‍රී'}</p>
           <small>{saveError?'Draft storage unavailable':text?'Draft saved on this device':'Clear removes the saved draft'}</small>
         </section>
         <section className="panel">
